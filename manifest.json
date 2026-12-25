@@ -1,0 +1,16 @@
+{
+  "id": "com.111330.altvid",
+  "name": "Kick与Rumble海外长视频下载器",
+  "version": "1.0.1",
+  "description": "面向海外独立视频与直播回放平台的桌面下载工具：支持 Kick（VOD 回放与 Clips 剪辑）、Rumble、Dailymotion、VK Video（vkvideo.ru / vk.com）、Odysee（LBRY）及 BitChute 六大平台。支持单视频与频道/播放列表批量解析、选集范围（如 1-20）、4K/1080P/720P/480P/仅音频切换、字幕下载、封面嵌入、代理与 Cookie 复用及限流自动重试。",
+  "author": "111330.com",
+  "homepage": "https://111330.com",
+  "icon": "icon.png",
+  "standalone": true,
+  "main": "main.js",
+  "minAppVersion": "2.13.0",
+  "permissions": [
+    "accounts:read",
+    "cookies:read"
+  ]
+}

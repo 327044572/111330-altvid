@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Kick与Rumble海外长视频下载器</title>
+  <link rel="stylesheet" href="../kit/ui/kit.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="kit">
+  <header class="kit-header">
+    <div class="kit-brand">
+      <img src="../icon.png" alt="" onerror="this.style.display='none'">
+      <div>
+        <h1 data-kit-text="title">Kick与Rumble海外长视频下载器</h1>
+        <p>Kick (VOD/Clips) · Rumble · Dailymotion · VK Video · Odysee · BitChute</p>
+      </div>
+    </div>
+
+    <nav class="kit-tabs" aria-label="主导航">
+      <button type="button" class="kit-tab active" data-view="parse">批量解析</button>
+      <button type="button" class="kit-tab" data-view="jobs">下载队列 <span id="jobs-badge" class="kit-count kit-hidden">0</span></button>
+      <button type="button" class="kit-tab" data-view="history">下载历史</button>
+      <button type="button" class="kit-tab" data-view="settings">设置与组件</button>
+    </nav>
+
+    <div class="kit-header-actions">
+      <span class="kit-badge" data-kit-text="version">v1.0.0</span>
+      <button type="button" class="kit-btn sm" data-kit="open-dir">打开保存目录</button>
+    </div>
+  </header>
+
+  <main class="kit-main">
+    <!-- 1. 批量解析与频道选集视图 -->
+    <section id="view-parse" class="kit-view active">
+      <div class="kit-stack">
+        <!-- 6 平台徽章能力条 -->
+        <div id="platform-strip" class="av-platform-strip"></div>
+
+        <!-- 代理与 Cookie 快捷栏 -->
+        <div class="av-net-bar">
+          <div class="av-net-group">
+            <span class="av-net-label">代理</span>
+            <input id="quick-proxy" class="kit-input av-proxy-input" data-setting="proxy"
+              placeholder="可选：http://127.0.0.1:7890 或 socks5://127.0.0.1:1080">
+          </div>
+          <div class="av-net-group av-cookie-group">
+            <span class="av-net-label">Cookie / 登录态</span>
+            <select id="quick-account" class="kit-select av-account-select"></select>
+            <button type="button" id="btn-quick-import-cookie" class="kit-btn sm ghost" title="导入 Netscape cookies.txt">导入 cookies.txt</button>
+            <button type="button" id="btn-open-settings" class="kit-btn sm ghost">更多设置</button>
+          </div>
+        </div>
+
+        <!-- 批量粘贴与频道选集范围 -->
+        <div class="kit-card">
+          <div class="kit-card-header">
+            <h2>批量粘贴视频 / 频道 / 播放列表链接</h2>
+            <span class="kit-sub">支持 6 平台单视频、VOD 回放、Clips 剪辑与频道/播放列表混合粘贴</span>
+            <span class="kit-spacer"></span>
+            <button type="button" id="btn-paste" class="kit-btn sm ghost">粘贴剪贴板</button>
+            <button type="button" id="btn-clear" class="kit-btn sm ghost">清空</button>
+          </div>
+          <div class="kit-card-body">
+            <textarea id="url-input" class="kit-textarea av-textarea" rows="4"
+              placeholder="在此粘贴一条或多条链接（支持混贴）：&#10;https://kick.com/xqc/videos/12345678-aaaa-bbbb-cccc-1234567890ab&#10;https://rumble.com/v5abcd-long-podcast.html  |  https://rumble.com/c/ChannelName&#10;https://www.dailymotion.com/video/x8abcde  |  https://vkvideo.ru/video-12345_67890&#10;https://odysee.com/@channel:1/video:2  |  https://www.bitchute.com/video/AbCdEf12345/"></textarea>
+
+            <!-- 实时检测徽标 -->
+            <div id="detected-bar" class="av-detected-bar kit-hidden"></div>
+
+            <!-- 画质 / 字幕 / 封面 / 选集范围工具栏 -->
+            <div class="av-toolbar">
+              <label class="av-inline-field">
+                <span>分辨率 / 格式</span>
+                <select id="opt-quality" class="kit-select" data-setting="quality">
+                  <option value="4k">4K 超清 (2160P)</option>
+                  <option value="1080p">1080P 高清</option>
+                  <option value="720p">720P 标清</option>
+                  <option value="480p">480P 流畅</option>
+                  <option value="audio">仅音频 (MP3)</option>
+                </select>
+              </label>
+
+              <label class="av-inline-field">
+                <span>频道/列表范围</span>
+                <input id="opt-range" class="kit-input av-range-input" data-setting="playlistRange" placeholder="如 1-20 或 1,3,5-10">
+              </label>
+
+              <label class="kit-check">
+                <input type="checkbox" id="opt-subs" data-setting="downloadSubs">
+                <span>下载字幕 (SRT)</span>
+              </label>
+
+              <label class="kit-check">
+                <input type="checkbox" id="opt-thumb" data-setting="embedThumbnail">
+                <span>嵌入封面与元数据</span>
+              </label>
+
+              <span class="kit-spacer"></span>
+              <button type="button" id="btn-parse" class="kit-btn primary">解析链接</button>
+              <button type="button" id="btn-download-selected" class="kit-btn" disabled>下载所选 (0)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 解析结果与频道/播放列表选集面板 -->
+        <div id="results-card" class="kit-card kit-hidden">
+          <div class="kit-card-header">
+            <h2>解析结果与频道选集</h2>
+            <span id="results-summary" class="kit-sub"></span>
+            <span class="kit-spacer"></span>
+            <label class="kit-check">
+              <input type="checkbox" id="chk-select-all" checked>
+              <span>全选</span>
+            </label>
+            <button type="button" id="btn-download-all" class="kit-btn sm primary">加入下载队列</button>
+          </div>
+          <div id="results-list" class="kit-card-body flush"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 下载队列视图 -->
+    <section id="view-jobs" class="kit-view">
+      <div class="kit-card">
+        <div class="kit-card-header">
+          <h2>实时下载队列</h2>
+          <span class="kit-sub">实时速度、进度与分片状态；遇到 429 限流或网络波动自动指数退避重试</span>
+          <span class="kit-spacer"></span>
+          <button type="button" id="btn-clear-jobs" class="kit-btn sm ghost">清理已完成</button>
+        </div>
+        <div id="jobs-container" class="kit-card-body flush"></div>
+      </div>
+    </section>
+
+    <!-- 3. 历史记录视图 -->
+    <section id="view-history" class="kit-view">
+      <div class="kit-card">
+        <div class="kit-card-header">
+          <h2>下载历史</h2>
+          <span class="kit-sub">快速打开、定位已下载视频或回访原链接</span>
+        </div>
+        <div id="history-container" class="kit-card-body flush"></div>
+      </div>
+    </section>
+
+    <!-- 4. 设置与组件视图 -->
+    <section id="view-settings" class="kit-view">
+      <div class="kit-stack">
+        <div class="kit-card">
+          <div class="kit-card-header">
+            <h2>下载、字幕与限流重试设置</h2>
+            <span class="kit-sub">支持 4K/1080P/720P/480P/仅音频、多语字幕及自动限流退避</span>
+          </div>
+          <div class="kit-card-body">
+            <div class="kit-form">
+              <div class="kit-field">
+                <label for="set-dir">保存目录</label>
+                <div class="kit-row nowrap">
+                  <input id="set-dir" class="kit-input" data-setting="downloadDir" placeholder="留空使用默认下载目录">
+                  <button type="button" class="kit-btn sm" data-pick-dir="downloadDir">选择</button>
+                </div>
+              </div>
+
+              <div class="kit-field">
+                <label for="set-proxy">代理地址（可选）</label>
+                <input id="set-proxy" class="kit-input" data-setting="proxy" placeholder="http://127.0.0.1:7890 或 socks5://127.0.0.1:1080">
+                <span class="kit-hint">访问海外平台或突破地区限制时填写本地 HTTP / SOCKS5 代理</span>
+              </div>
+
+              <div class="kit-field">
+                <label for="set-sub-langs">字幕语言优先级</label>
+                <input id="set-sub-langs" class="kit-input" data-setting="subLangs" placeholder="zh-Hans,zh-CN,en">
+                <span class="kit-hint">逗号分隔语言码，开启「下载字幕」后自动转为 SRT</span>
+              </div>
+
+              <div class="kit-field">
+                <label for="set-retries">限流自动重试次数</label>
+                <select id="set-retries" class="kit-select" data-setting="maxRetries">
+                  <option value="0">不自动重试</option>
+                  <option value="2">最多 2 次</option>
+                  <option value="3">最多 3 次（推荐）</option>
+                  <option value="5">最多 5 次</option>
+                </select>
+              </div>
+
+              <div class="kit-field">
+                <label for="set-concurrency">最大并发任务数</label>
+                <select id="set-concurrency" class="kit-select" data-setting="concurrency">
+                  <option value="1">1 个并发</option>
+                  <option value="2">2 个并发（推荐）</option>
+                  <option value="3">3 个并发</option>
+                  <option value="4">4 个并发</option>
+                  <option value="5">5 个并发</option>
+                </select>
+              </div>
+
+              <div class="kit-field">
+                <label>高级选项</label>
+                <div class="kit-row" style="gap:16px;min-height:34px">
+                  <label class="kit-check">
+                    <input type="checkbox" data-setting="embedSubs">
+                    <span>将字幕内嵌到 MP4</span>
+                  </label>
+                  <label class="kit-check">
+                    <input type="checkbox" data-setting="folderByPlatform">
+                    <span>按平台名称自动分文件夹</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kit-card">
+          <div class="kit-card-header">
+            <h2>账号登录态与 Cookie 复用</h2>
+            <span class="kit-sub">复用保持器已登录账号或导入浏览器 cookies.txt（适用于 Kick / VK Video / Rumble 需登录内容）</span>
+          </div>
+          <div class="kit-card-body">
+            <div id="account-picker" class="kit-stack" style="gap:8px"></div>
+          </div>
+        </div>
+
+        <div class="kit-card">
+          <div class="kit-card-header">
+            <h2>依赖组件（组件市场共用）</h2>
+            <span class="kit-sub">yt-dlp 负责 6 大海外平台解析与分片拉流，FFmpeg 负责音视频合并、封面嵌入与 MP3 转码</span>
+          </div>
+          <div class="kit-card-body">
+            <div id="tools-container"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="kit-footer">
+    <span>保存目录：</span>
+    <span class="kit-ellipsis kit-mono" data-kit-text="download-dir"></span>
+    <span class="kit-spacer"></span>
+    <span id="footer-tools-summary"></span>
+  </footer>
+
+  <script src="../kit/ui/kit.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
